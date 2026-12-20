@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en-SG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a3040">
+  <meta name="description" content="Explore Richard Ng’s interactive generator project. Size a 50 Hz diesel set and estimate its levelized cost of electricity for a fictional Singapore cold store.">
+  <title>GenSpec | Generator sizing and energy cost | Richard Ng</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="demo.css">
+  <link rel="stylesheet" href="lcoe.css">
+  <script defer src="genset-geometry.js"></script>
+  <script defer src="genset-viewer.js"></script>
+  <script defer src="lcoe-engine.js"></script>
+  <script defer src="lcoe-ui.js"></script>
+  <script defer src="demo.js"></script>
+</head>
+<body class="gs-demo">
+  <a class="gs-skip" href="#main">Skip to content</a>
+  <header class="gs-header">
+    <div class="gs-container gs-topbar">
+      <a class="gs-brand" href="#overview" aria-label="GenSpec overview">Gen<span>Spec</span></a>
+      <span class="gs-author">Richard Ng <span>·</span> Engineering portfolio</span>
+      <nav class="gs-nav" aria-label="Demo sections">
+        <a href="#overview" aria-current="page">Overview</a>
+        <a href="#sizing">Sizing</a>
+        <a href="#lcoe">Energy cost</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1" class="gs-container">
+    <div id="screen-overview" class="gs-screen">
+      <section class="gs-hero" aria-labelledby="hero-title">
+        <div class="gs-intro">
+          <p class="gs-kicker">Singapore <span></span> 50 Hz <span></span> Prime power</p>
+          <h1 id="hero-title" tabindex="-1">Generator sizing<br><em>&amp; energy cost</em></h1>
+          <p class="gs-lede">Size a diesel genset for a cold store, then calculate what each kilowatt-hour costs over its working life.</p>
+          <div class="gs-actions">
+            <a class="gs-button accent" href="#sizing">Size the generator</a>
+            <a class="gs-button quiet" href="#lcoe">Explore LCOE</a>
+          </div>
+        </div>
+        <figure class="gs-view">
+          <figcaption><strong>Open-frame diesel genset</strong><small>Illustrative 3D assembly</small></figcaption>
+          <div id="model-stage" class="gs-model-stage">
+            <canvas id="model-canvas" tabindex="0" aria-label="3D generator set. Drag horizontally or use the arrow keys to rotate."></canvas>
+            <p id="viewer-fallback" hidden>The 3D view requires Canvas support. The sizing and cost calculations are available below.</p>
+          </div>
+          <div class="gs-view-controls"><span>Drag to rotate</span><div><button type="button" id="viewer-play"><span data-label>Rotate</span></button><button type="button" id="viewer-reset">Reset view</button></div></div>
+        </figure>
+      </section>
+      <section class="gs-profile" aria-labelledby="profile-title">
+        <div class="gs-profile-title"><h2 id="profile-title">Cold-store project</h2><p>Fictional operating case · 400 V, three-phase</p></div>
+        <dl class="gs-facts">
+          <div><dt>Connected running load</dt><dd id="overview-demand">—</dd></div>
+          <div><dt>Selected prime rating</dt><dd id="overview-rating">—</dd></div>
+          <div><dt>Annual operating hours</dt><dd id="overview-hours">—</dd></div>
+        </dl>
+      </section>
+    </div>
+    <div id="screen-sizing" class="gs-screen" hidden>
+      <div class="gs-page-heading">
+        <div><p class="gs-kicker">Cold-store project <span></span> Singapore</p><h1 tabindex="-1">Size the generator</h1><p>Screen six published MTU prime ratings against the simultaneous running loads.</p></div>
+        <button class="gs-button quiet" type="button" id="reset-case">Reset example</button>
+      </div>
+      <div class="gs-sizing-grid">
+        <section class="gs-card" aria-labelledby="schedule-title">
+          <h2 id="schedule-title">Load schedule</h2>
+          <p class="gs-caption">Enter electrical input per unit at its running power factor.</p>
+          <div class="gs-load-labels" aria-hidden="true"><span>Equipment</span><span>Qty</span><span>kW / unit</span><span>PF</span><span></span></div>
+          <div id="loads"></div>
+          <button class="gs-text-action" type="button" id="add-load">+ Add equipment</button>
+          <div class="gs-reserve"><label for="reserve">Design reserve</label><div class="gs-input-unit"><input id="reserve" type="number" min="0" max="100" step="any" inputmode="decimal"><span>%</span></div></div>
+          <h2 class="gs-subsection">Operating profile</h2>
+          <div class="gs-pair">
+            <label for="hours">Annual operating hours<input id="hours" type="number" min="0.01" max="8760" step="any" inputmode="decimal"></label>
+            <label for="average">Average load while running (kW)<input id="average" type="number" min="0.01" step="any" inputmode="decimal"></label>
+          </div>
+          <p class="gs-caption" id="energy-forecast"></p>
+        </section>
+        <aside class="gs-selection" aria-labelledby="selected-title">
+          <p class="gs-kicker">Prime duty <span></span> 400 V <span></span> 50 Hz</p>
+          <h2 id="selected-title">Genset selection</h2>
+          <div id="sizing-status" role="status" aria-live="polite"></div>
+          <dl class="gs-result-metrics">
+            <div><dt>Required active power</dt><dd id="need-kw">—</dd></div>
+            <div><dt>Required apparent power</dt><dd id="need-kva">—</dd></div>
+          </dl>
+          <label for="rating" class="gs-rating-label">Prime-rated package</label>
+          <select id="rating"></select>
+          <p id="rating-detail" class="gs-rating-detail"></p>
+          <a id="spec-source" target="_blank" rel="noopener noreferrer">Manufacturer’s specification (PDF)</a>
+          <button class="gs-button accent" id="use-in-lcoe" type="button">Calculate energy cost</button>
+        </aside>
+      </div>
+      <details class="gs-method">
+        <summary>Calculation basis and engineering checks</summary>
+        <p>Running kW = quantity × kW per unit. Running kVA = running kW ÷ power factor. Sum the rows and apply the design reserve to both totals. Adding individual kVA gives a conservative estimate when power factors differ.</p>
+        <p>The shortlist uses one set, six 50 Hz prime ratings and balanced three-phase demand. The smallest eligible set must meet both kW and kVA. For this example, the average running load represents each 24-hour operating period. The screening limit is below 75% of prime kW. Verify the actual 24-hour load profile against the selected specification.</p>
+        <p>Before specification, check starting currents and load steps, voltage and frequency dip, permitted average loading and ambient derating against the supplier's site-specific proposal.</p>
+      </details>
+    </div>
+    <div id="screen-lcoe" class="gs-screen" hidden>
+      <div class="gs-context"><a href="#sizing">Back to sizing</a><span id="lcoe-project-context"></span></div>
+      <div id="lcoe-root"></div>
+    </div>
+  </main>
+  <footer class="gs-container gs-footer"><strong>Richard Ng</strong><span>Independent engineering portfolio project. Operating and cost assumptions are illustrative.</span></footer>
+  <noscript><p>This interactive demo requires JavaScript for sizing, cost calculations and the 3D view.</p></noscript>
+</body>
+</html>
